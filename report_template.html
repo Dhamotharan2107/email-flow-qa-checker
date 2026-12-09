@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pinecrest Outdoor: browse abandonment emails and QA report</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;700&family=Source+Serif+4:wght@400;600&display=swap" rel="stylesheet">
+<style>/* Colours: change these to restyle the whole report. */
+:root{
+  --bg:#EDF1F0; --paper:#FFFFFF; --ink:#15221E; --muted:#586964; --line:#D2DBD8;
+  --pine:#1F4A3D; --lake:#2B6A87;
+  --pass:#1E7A4C; --pass-bg:#E0F1E8;
+  --warn:#8F5B00; --warn-bg:#FAEFD0;
+  --fail:#AE2A20; --fail-bg:#FBE3E0;
+}
+
+/* Page basics */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--lake)}
+:focus-visible{outline:3px solid var(--lake);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:32px 20px 64px}
+footer{color:var(--muted);font-size:14px;margin-top:30px}
+h2.sec{font-size:20px;margin:0 0 10px}
+
+/* Top of the page */
+header.top{border-bottom:3px solid var(--pine);padding-bottom:20px;margin-bottom:28px}
+header.top h1{margin:0 0 4px;font-size:30px;line-height:1.15;color:var(--pine)}
+header.top p{margin:0;color:var(--muted)}
+.note{background:var(--warn-bg);border-left:4px solid var(--warn);padding:10px 14px;margin:14px 0 0;border-radius:0 6px 6px 0;color:var(--ink)}
+.stats{display:flex;flex-wrap:wrap;gap:12px;margin:20px 0 0}
+.stat{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:10px 16px;min-width:120px}
+.stat b{display:block;font-size:26px;line-height:1.1}
+.stat span{color:var(--muted);font-size:14px}
+.stat.pass b{color:var(--pass)} .stat.review b{color:var(--warn)} .stat.fail b{color:var(--fail)}
+
+/* Summary table */
+.matrix-wrap{overflow-x:auto}
+.matrix{width:100%;border-collapse:collapse;background:var(--paper);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.matrix th,.matrix td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--line)}
+.matrix th{background:#F6F9F8;font-weight:700;font-size:14px;color:var(--muted)}
+.matrix tr:last-child td{border-bottom:0}
+.matrix td.sku{color:var(--muted);font-size:14px;white-space:nowrap}
+
+/* Status badges (used everywhere) */
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap}
+.badge.PASS,.badge.pass{background:var(--pass-bg);color:var(--pass)}
+.badge.REVIEW,.badge.warn{background:var(--warn-bg);color:var(--warn)}
+.badge.FAIL,.badge.fail{background:var(--fail-bg);color:var(--fail)}
+.badge.skip{background:#E8ECEB;color:var(--muted)}
+
+/* Product cards */
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:34px 0 14px;flex-wrap:wrap}
+.toolbar label{display:flex;gap:8px;align-items:center;cursor:pointer}
+.product{background:var(--paper);border:1px solid var(--line);border-radius:8px;margin-bottom:24px;overflow:hidden}
+.product>header{padding:20px 22px 14px;border-bottom:1px solid var(--line)}
+.product h2{margin:0 0 6px;font-size:22px}
+.facts{display:flex;flex-wrap:wrap;gap:6px 28px;margin:0 0 8px;padding:0}
+.facts div{display:flex;gap:6px}
+.facts dt{color:var(--muted)}
+.facts dd{margin:0;font-weight:700}
+.desc{margin:0;color:var(--muted)}
+.desc b{color:var(--ink)}
+
+/* Tabs */
+.tabs{display:flex;flex-wrap:wrap;background:#F6F9F8;border-bottom:1px solid var(--line)}
+.tabs button{font:inherit;background:none;border:0;border-bottom:3px solid transparent;padding:12px 18px;cursor:pointer;color:var(--muted);display:flex;gap:10px;align-items:center}
+.tabs button[aria-selected=true]{color:var(--ink);font-weight:700;border-bottom-color:var(--pine);background:var(--paper)}
+.tabs .when{font-size:13px;font-weight:400;color:var(--muted)}
+
+/* Email on the left, QA on the right */
+.panel{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+.mail{padding:22px;border-right:1px solid var(--line)}
+.qa{padding:22px;background:#FBFCFC}
+.mail h3,.qa h3{margin:0 0 8px;font-size:15px;color:var(--muted)}
+.subjects{margin:0 0 16px;padding:0;list-style:none}
+.subjects li{display:flex;justify-content:space-between;gap:12px;padding:8px 12px;border:1px solid var(--line);border-radius:6px;margin-bottom:6px;background:#FBFCFC}
+.subjects .n{color:var(--muted);font-size:13px;white-space:nowrap}
+.preview{margin:0 0 18px;padding:8px 12px;border-left:3px solid var(--line);color:var(--muted)}
+.body{font-family:"Source Serif 4",Georgia,"Times New Roman",serif;font-size:17px;line-height:1.6;border:1px solid var(--line);border-radius:6px;padding:20px 24px;background:#fff}
+.body p{margin:0 0 14px}
+.body p:last-child{margin:0}
+.cta{display:inline-block;background:var(--pine);color:#fff;text-decoration:none;font-family:"Hanken Grotesk",system-ui,sans-serif;font-weight:700;padding:10px 20px;border-radius:6px}
+.rawurl{display:block;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;color:var(--muted);margin-top:6px;word-break:break-all}
+
+/* Highlighted problem text */
+mark{background:#FFD9D4;color:var(--fail);font-weight:700;padding:0 2px;border-radius:3px;box-shadow:0 2px 0 var(--fail) inset}
+
+/* QA panel */
+.verdict{padding:12px 14px;border-radius:6px;margin-bottom:14px;font-weight:700}
+.verdict.PASS{background:var(--pass-bg);color:var(--pass)}
+.verdict.REVIEW{background:var(--warn-bg);color:var(--warn)}
+.verdict.FAIL{background:var(--fail-bg);color:var(--fail)}
+.verdict small{display:block;font-weight:400;color:var(--ink)}
+.demo{display:inline-block;background:var(--ink);color:#fff;font-size:12px;font-weight:700;padding:2px 8px;border-radius:4px;margin-left:8px}
+.checks{list-style:none;margin:0;padding:0}
+.checks>li{padding:10px 0;border-bottom:1px solid var(--line)}
+.checks>li:last-child{border-bottom:0}
+.checks .row{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.checks .row b{font-size:15px}
+.checks .sum{margin:2px 0 0;color:var(--muted);font-size:14px}
+.checks ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+
+/* Phones and narrow windows */
+@media(max-width:860px){.panel{grid-template-columns:1fr}.mail{border-right:0;border-bottom:1px solid var(--line)}}
+@media(max-width:560px){
+  .matrix th,.matrix td{padding:8px 10px;font-size:13px}
+  .matrix th{font-size:12px}
+  .stat{padding:8px 12px;margin:12px 0 6px}
+  .stat b{font-size:22px}
+  .badge{font-size:12px;padding:1px 8px}
+  .product{margin-bottom:16px}
+  .product>header{padding:14px 16px 10px}
+  .product h2{font-size:18px}
+  /* Make facts stack on very narrow screens */
+  .facts{flex-direction:column;gap:4px 0;margin:6px 0}
+  .facts dt,.facts dd{font-size:13px}
+  .facts dd{margin:0}
+  /* Email subjects: allow wrapping and reduce list spacing */
+  .subjects{font-size:13px}
+  .subjects li{margin-bottom:4px;padding:6px 8px;border-radius:4px;white-space:normal}
+  .subjects li span.n{font-size:12px;color:var(--muted)}
+  /* Preview text */
+  .preview{margin:0 0 10px;padding:6px 8px;font-size:13px;line-height:1.4}
+  /* Body text */
+  .body{font-size:14px;padding:12px 10px}
+  .body p{margin:0 0 8px;line-height:1.4}
+  .body p:last-child{margin:0}
+  /* CTA button */
+  .cta{font-size:13px;padding:8px 12px;margin-top:6px;display:block}
+  /* Toolbar */
+  .toolbar{margin:20px 0 8px}
+  h2.sec{font-size:17px;margin:0 0 6px}
+  /* Tab buttons inside product */
+  .tabs button{padding:8px 10px;font-size:13px;margin:0 2px 2px 0}
+  .tabs button .when{display:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  {# ---------- Top of the page: title and totals ---------- #}
+  <header class="top">
+    <h1>Browse abandonment emails for Pinecrest Outdoor</h1>
+    <p>{{ description }}. Generated {{ generated_at }}.</p>
+    {% if not has_ai_review %}
+    <p class="note">The AI claim review was skipped. Set GROQ_API_KEY (or ANTHROPIC_API_KEY) to switch it on.</p>
+    {% endif %}
+    <div class="stats">
+      <div class="stat"><b>{{ results|length }}</b><span>Products</span></div>
+      <div class="stat"><b>{{ total }}</b><span>Emails checked</span></div>
+      <div class="stat pass"><b>{{ counts.PASS }}</b><span>Pass</span></div>
+      <div class="stat review"><b>{{ counts.REVIEW }}</b><span>Need review</span></div>
+      <div class="stat fail"><b>{{ counts.FAIL }}</b><span>Fail</span></div>
+    </div>
+  </header>
+
+  {# ---------- Summary table: one row per product ---------- #}
+  <h2 class="sec">QA results at a glance</h2>
+  <div class="matrix-wrap">
+    <table class="matrix">
+      <thead><tr><th>Product</th><th>SKU</th><th>Email 1</th><th>Email 2</th><th>Email 3</th></tr></thead>
+      <tbody>
+      {% for r in results %}
+        <tr>
+          <td>{{ r.product.name }}</td>
+          <td class="sku">{{ r.product.sku }}</td>
+          {% for e in r.emails %}
+          <td><a class="badge {{ e.qa.verdict }}" href="#p-{{ r.product.sku }}"
+                 data-sku="{{ r.product.sku }}" data-n="{{ e.number }}">{{ verdict_label[e.qa.verdict] }}</a></td>
+          {% endfor %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="toolbar">
+    <h2 class="sec" style="margin:0">Emails by product</h2>
+    <label><input type="checkbox" id="only-issues"> Show only products with problems</label>
+  </div>
+
+  {# ---------- One section per product ---------- #}
+  {% for r in results %}
+  <section class="product" id="p-{{ r.product.sku }}" data-worst="{{ r.worst }}">
+    <header>
+      <h2>{{ r.product.name }}</h2>
+      <dl class="facts">
+        <div><dt>SKU</dt><dd>{{ r.product.sku }}</dd></div>
+        <div><dt>Price</dt><dd>{{ r.product.price|money }}</dd></div>
+        <div><dt>Page</dt><dd><a href="{{ r.product.url }}">{{ r.product.url }}</a></dd></div>
+      </dl>
+      <p class="desc"><b>Source of truth:</b> {{ r.product.description }}</p>
+      {% if r.note %}<p class="note">{{ r.note }}</p>{% endif %}
+    </header>
+
+    {# Tabs: Email 1 | Email 2 | Email 3 #}
+    <div class="tabs" role="tablist">
+      {% for e in r.emails %}
+      <button role="tab" data-sku="{{ r.product.sku }}" data-n="{{ e.number }}"
+              aria-selected="{{ 'true' if e.number == r.open_number else 'false' }}"
+              tabindex="{{ 0 if e.number == r.open_number else -1 }}">
+        Email {{ e.number }}
+        <span class="when">{{ e.send_after }}</span>
+        <span class="badge {{ e.qa.verdict }}">{{ verdict_label[e.qa.verdict] }}</span>
+      </button>
+      {% endfor %}
+    </div>
+
+    {# One panel per email: the copy on the left, the QA results on the right #}
+    {% for e in r.emails %}
+    <div class="panel" role="tabpanel" data-n="{{ e.number }}" {% if e.number != r.open_number %}hidden{% endif %}>
+
+      <div class="mail">
+        <h3>Subject line options</h3>
+        <ul class="subjects">
+          {% for s in e.subjects %}
+          <li><span>{{ s|mark(e.qa.marks) }}</span>
+              <span class="n">{{ s|length }} characters</span></li>
+          {% endfor %}
+        </ul>
+        <h3>Preview text</h3>
+        <p class="preview">{{ e.preview|mark(e.qa.marks) }}</p>
+        <h3>Body</h3>
+        <div class="body">{{ e.body|email_body(r.product.url, e.qa.marks) }}</div>
+      </div>
+
+      <div class="qa">
+        <div class="verdict {{ e.qa.verdict }}">
+          <div>{{ verdict_label[e.qa.verdict] }}
+            {% if e.planted %}<span class="demo">Mistake planted for the demo</span>{% endif %}
+            <small>{{ verdict_help[e.qa.verdict] }}</small></div>
+        </div>
+        <h3>What the QA checked</h3>
+        <ul class="checks">
+          {% for c in e.qa.checks %}
+          <li>
+            <div class="row"><b>{{ c.name }}</b><span class="badge {{ c.status }}">{{ check_label[c.status] }}</span></div>
+            <p class="sum">{{ c.summary }}</p>
+            {% if c.details %}<ul>{% for d in c.details %}<li>{{ d }}</li>{% endfor %}</ul>{% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+
+    </div>
+    {% endfor %}
+  </section>
+  {% endfor %}
+
+  <footer>Highlighted text is what the QA flagged. The product description is the only source of truth:
+  anything not in it is treated as an unsupported claim.</footer>
+</div>
+<script>// Tabs: show one email at a time for each product.
+function showEmail(sku, number) {
+  var section = document.getElementById('p-' + sku);
+  if (!section) return;
+  section.querySelectorAll('[role=tab]').forEach(function (tab) {
+    var selected = tab.dataset.n === String(number);
+    tab.setAttribute('aria-selected', selected ? 'true' : 'false');
+    tab.tabIndex = selected ? 0 : -1;
+  });
+  section.querySelectorAll('[role=tabpanel]').forEach(function (panel) {
+    panel.hidden = panel.dataset.n !== String(number);
+  });
+}
+
+document.querySelectorAll('[role=tab]').forEach(function (tab) {
+  tab.addEventListener('click', function () { showEmail(tab.dataset.sku, tab.dataset.n); });
+});
+
+// Clicking a badge in the summary table jumps to that email.
+document.querySelectorAll('a[data-sku]').forEach(function (link) {
+  link.addEventListener('click', function () { showEmail(link.dataset.sku, link.dataset.n); });
+});
+
+// "Show only products with problems" checkbox.
+var onlyIssues = document.getElementById('only-issues');
+onlyIssues.addEventListener('change', function () {
+  document.querySelectorAll('.product').forEach(function (section) {
+    section.hidden = onlyIssues.checked && section.dataset.worst === 'PASS';
+  });
+});
+</script>
+</body>
+</html>
